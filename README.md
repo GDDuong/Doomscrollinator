@@ -5,9 +5,19 @@
   <p><a href="https://github.com/GDDuong/Doomscrollinator/releases/latest"><strong>Download latest release</strong></a> · <a href="https://github.com/GDDuong/Doomscrollinator/releases">All releases</a> · <a href="extension/PRIVACY.md">Privacy</a></p>
 </div>
 
-I got tired of scrolling through short videos, so I learned enough JavaScript to make the problem worse. 💀
+I got tired of scrolling through short videos, so I asked AI to help me make the problem worse. 💀
 
 Doomscrollinator is a desktop Chrome extension that moves to the next video when the current one finishes. It works with **YouTube Shorts, TikTok, Instagram Reels and Facebook Reels**. Regular YouTube videos are safe. You can still watch a three-hour Minecraft storage tutorial in peace.
+
+## Yes, I vibe-coded this
+
+**I used ChatGPT and OpenAI Codex throughout development.** I came up with Doomscrollinator, chose the features and tested it in my browser. AI wrote much of the extension code, helped debug it, wrote automated tests and documentation, and set up the GitHub Actions release workflow.
+
+My biggest contribution to quality assurance was being too impatient to watch an entire TikTok. 💀 I dragged the progress bar to the end and noticed that auto-scroll stopped working. That clue helped us track down a 650 ms window where the extension ignored loops after any input. Codex changed the logic and added tests for fast-forwarding and rewinding.
+
+The [automated tests](tests/) simulate feeds. They can catch bugs like that one, but a site update can still break things on your account. If something goes wrong, [tell me what you clicked](https://github.com/GDDuong/Doomscrollinator/issues/new). Apparently that part matters.
+
+**Does AI watch my feed?** No. Doomscrollinator runs locally in Chrome. It uses the page’s video player and controls to decide when to scroll. It doesn’t send your videos or viewing history to an AI service. See the [privacy notes](extension/PRIVACY.md).
 
 ## Give your thumbs the day off
 
