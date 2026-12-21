@@ -50,9 +50,9 @@
   }
 
   // Only the foreground player should advance. The feeds preload other videos.
-  function foreground(video) {
+  function foreground(video, includeAds = false) {
     const area = visibleArea(video);
-    if (!area || video.closest('.ad-showing, .ad-interrupting')) return false;
+    if (!area || (!includeAds && video.closest('.ad-showing, .ad-interrupting'))) return false;
     const selected = youtube && document.querySelector(reel + '[is-active] video');
     if (selected && visibleArea(selected)) return video === selected;
     if (youtube && document.querySelector('ytd-shorts video') && !video.closest('ytd-shorts')) return false;
@@ -65,6 +65,86 @@
       if (visibleArea(other) > area * 1.05) return false;
     }
     return true;
+  }
+
+  // Only examine the active clip's own UI. Never search the whole page for
+  // "Ad" or a phrase in a caption, comment, or neighboring preloaded video.
+  const adMarkers = {
+    youtube: 'ytd-ad-slot-renderer, ytd-reel-player-overlay-ad-renderer, .ytp-ad-player-overlay, .ytp-ad-badge, .ytp-ad-text-overlay',
+    tiktok: '[data-e2e="ad-tag"], [data-e2e="ttam-ads-cta"], [data-e2e="ad-label"]',
+    instagram: 'a[href^="https://www.facebook.com/ads/"], a[href^="/ads/about/"], a[href^="/ads/why_am_i_seeing_this_ad/"]',
+    facebook: 'a[href^="/ads/about/"], a[href^="/ads/why_am_i_seeing_this_ad/"], a[href^="https://www.facebook.com/ads/about/"]'
+  };
+  const adWords = new Set(["ad", "sponsored", "advertisement", "quảng cáo", "được tài trợ", "đã tài trợ"]);
+  const ignoredText = [
+    '[contenteditable="true"]', '[role="textbox"]', 'textarea', 'h1', 'h2', 'h3',
+    '[data-e2e*="comment"]', '[data-e2e*="desc"]', '[data-e2e*="author"]',
+    'ytd-comments', 'ytd-comment-thread-renderer', '#description', '#video-title',
+    '[aria-label="Comments" i]', '[aria-label="Bình luận" i]', '[role="listitem"]',
+    'aside', 'nav', 'a[href^="/@"]'
+  ].join(",");
+  function labelMatches(text) {
+    return text && text.length < 48 && adWords.has(text.normalize("NFC")
+      .replace(/[\u200B-\u200F\u2060\uFEFF]/g, "").trim().replace(/\s+/g," ").toLowerCase());
+  }
+
+  function adScope(v) {
+    const card = v.closest(item);
+    if (card) return card;
+    // Some Reels viewers wrap a video and its overlay in plain divs.
+    let scope = null;
+    for (let el = v.parentElement, depth = 0; el && depth < 12; el = el.parentElement, depth++) {
+      if (el === document.body || el.matches('main, [role="main"], html') ||
+          el.querySelectorAll("video").length > 1) break;
+      scope = el;
+      if (el.matches('[role="dialog"], [data-e2e="browse-video"]')) break;
+    }
+    return scope;
+  }
+
+  function adVisible(v) {
+    if (youtube && v.closest('.ad-showing, .ad-interrupting')) return true;
+    const scope = adScope(v);
+    if (!scope) return false;
+    if (youtube && scope.matches('[is-ad]:not([is-ad="false"]), [ad-showing]:not([ad-showing="false"])')) return true;
+    const local = el => {
+      const owner = el.closest(item);
+      const excluded = el.closest(ignoredText);
+      return (!owner || owner === scope) && !(excluded && excluded !== scope && scope.contains(excluded)) &&
+        !!visibleArea(el);
+    };
+    for (const marker of scope.querySelectorAll(adMarkers[platform])) {
+      if (local(marker)) return true;
+    }
+    const labels = youtube || tiktok
+      ? '[aria-label], [class*="AdLabel"], [class*="AdBadge"], .yt-badge-shape__text, yt-badge-shape'
+      : '[aria-label], span, bdi, [dir="auto"]';
+    for (const el of scope.querySelectorAll(labels)) {
+      if (!labelMatches(el.getAttribute("aria-label")) && !labelMatches(el.textContent)) continue;
+      if (el.closest('a[href]') && !el.closest('a[href*="/ads/"]')) continue;
+      if (local(el)) return true;
+    }
+    return false;
+  }
+
+  let attemptedAd = null, nextAdCheck = 0;
+  function tryAd(v) {
+    if (!settings.skipAds || pending !== null || v.paused || v.ended ||
+        performance.now() - lastInput < 400 || sameClip(attemptedAd, v)) return;
+    if (!foreground(v, true) || !adVisible(v)) return;
+    if (!sameClip(current, v)) current = null;
+    const state = {video:v, path:location.pathname, source:v.currentSrc,
+      card:v.closest(item), id:cardId(v), ad:true};
+    // Confirm the label still belongs to this clip after the feed settles.
+    pending = setTimeout(() => {
+      pending = null;
+      if (!eligible() || !settings.skipAds || !sameClip(state, v) || v.paused ||
+          !foreground(v, true) || !adVisible(v)) return;
+      current = null;
+      attemptedAd = state;
+      blockedUntil = performance.now() + 550;
+      advance(state);
+    }, 160);
   }
 
   // Match navigation controls, including labels on a nested SVG. A generic
@@ -202,12 +282,13 @@
         retry = setTimeout(() => {
           retry = null;
           if (!enabled()) return;
-          if (!sameClip(state, v) || !v.isConnected || !foreground(v) ||
+          if (!sameClip(state, v) || !v.isConnected || !foreground(v, state.ad) ||
               Math.abs(v.getBoundingClientRect().top - start) > 28) {
             count++;
             stalled = null;
             return;
           }
+          if (state.ad && (!settings.skipAds || !adVisible(v))) return;
           if (v.paused && !v.ended) return;
           attempt();
         }, 900);
@@ -261,11 +342,14 @@
       if (current?.video === v && (youtube || !sameClip(current, v))) reset();
       return;
     }
-    if (!eligible() || !Number.isFinite(v.duration) || v.duration <= 0 || v.playbackRate <= 0) return;
+    if (!eligible()) return;
+    if (event.type === "playing" && settings.skipAds) tryAd(v);
+    if (!Number.isFinite(v.duration) || v.duration <= 0 || v.playbackRate <= 0) return;
     if (v !== current?.video && v.paused && !v.ended) return;
     // Limit layout reads during playback to candidate changes and boundaries.
     if (!sameClip(current, v) && !foreground(v)) return;
     if (!sameClip(current, v)) {
+      if (pending !== null && !current) return;
       reset();
       current = {video: v, path: location.pathname, source: v.currentSrc,
         card: v.closest(item), id: cardId(v), time: 0, plays: 0, ended: false, resetAt: -Infinity};
@@ -322,6 +406,17 @@
     if (!chrome.runtime?.id) { clearInterval(poll); return; }
     if (!eligible() || pending !== null) return;
     const v = current?.video;
+    if (settings.skipAds && performance.now() >= nextAdCheck) {
+      nextAdCheck = performance.now() + 400;
+      const active = v && !v.paused && foreground(v, true) ? v :
+        [...document.querySelectorAll("video")].find(el => !el.paused && foreground(el, true));
+      if (active) {
+        if (!sameClip(attemptedAd, active)) attemptedAd = null;
+        tryAd(active);
+      }
+      if (pending !== null) return;
+    }
+    if (youtube) return;
     if (v?.ended && !current.ended && sameClip(current, v) && foreground(v)) {
       sample({type: "ended", target: v});
       return;
@@ -341,9 +436,11 @@
   async function reload() {
     reset();
     stalled = null;
+    attemptedAd = null;
+    nextAdCheck = 0;
     clearInterval(poll);
     settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
-    if (!youtube && settings.enabled && settings[platform]) poll = setInterval(monitor, 220);
+    if ((!youtube || settings.skipAds) && settings.enabled && settings[platform]) poll = setInterval(monitor, youtube ? 400 : 220);
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && Object.keys(changes).some(key => key in doomDefaults)) reload();

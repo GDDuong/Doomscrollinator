@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Doomscrollinator",
-  "version": "1.1.0",
-  "description": "Give your thumbs the day off. Auto-scroll YouTube Shorts, TikTok, Instagram Reels and Facebook Reels when each video ends.",
+  "version": "1.2.0",
+  "description": "Auto-scroll YouTube Shorts, TikTok, Instagram Reels and Facebook Reels. Skip detected ads in those feeds.",
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",

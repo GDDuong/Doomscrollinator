@@ -2,6 +2,7 @@ const byId = id => document.getElementById(id);
 let tab;
 function renderStatus() {
   const on = byId("enabled").checked;
+  byId("adNote").hidden = !byId("skipAds").checked;
   const ready = on && tab?.supported && byId(tab.platform).checked;
   byId("quip").textContent = on ? "Your thumbs are on paid leave." : "Your thumbs are back on duty.";
   document.querySelector("footer").classList.toggle("ready", !!ready);
@@ -14,7 +15,7 @@ function renderStatus() {
 }
 async function load() {
   const settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
-  for (const key of ["enabled", ...Object.keys(doomSites)]) byId(key).checked = settings[key];
+  for (const key of ["enabled", "skipAds", ...Object.keys(doomSites)]) byId(key).checked = settings[key];
   document.querySelector('input[value="' + settings.plays + '"]').checked = true;
   const [active] = await chrome.tabs.query({active:true, currentWindow:true});
   if (active?.id != null) {
