@@ -1,59 +1,76 @@
-# Doomscrollinator 1.3.0
+<div align="center">
+  <img src="extension/icons/128.png" alt="A pixel skull with red horns and lime green eyes" width="96">
+  <h1>Doomscrollinator</h1>
+  <p><strong>Automating the one physical activity you had left.</strong></p>
+  <p><a href="https://github.com/GDDuong/Doomscrollinator/releases/download/v1.3.1/Doomscrollinator-v1.3.1.zip"><strong>Download v1.3.1</strong></a> · <a href="https://github.com/GDDuong/Doomscrollinator/releases">All releases</a> · <a href="extension/PRIVACY.md">Privacy</a></p>
+</div>
 
-Your thumbs are on paid leave. 💀
+I got tired of scrolling through short videos, so I learned enough JavaScript to make the problem worse. 💀
 
-## Updating from an earlier version
+Doomscrollinator is a desktop Chrome extension that moves to the next video when the current one finishes. It works with **YouTube Shorts, TikTok, Instagram Reels and Facebook Reels**. Regular YouTube videos are safe. You can still watch a three-hour Minecraft storage tutorial in peace.
 
-1. Extract the ZIP into the **same folder** you loaded in Chrome. Replace the old files. Make sure the folder still contains manifest.json at the top level.
-2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.3.0**. This version adds no permissions beyond those in 1.2.
-3. Refresh your open video tabs. Start a video on TikTok’s For You or Following feed. At 1× it should advance after one complete play.
+## Give your thumbs the day off
 
-Loading a second copy from another folder can cause double scrolling. If you already did that, disable the old copy.
+1. Download **Doomscrollinator-v1.3.1.zip** from [Releases](https://github.com/GDDuong/Doomscrollinator/releases/latest). Extract it somewhere permanent.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`. If you cloned this repo, select the [extension](extension/) folder.
+4. Refresh your open video tabs, pin the little skull and play a video.
 
-## First install on desktop Chrome
+**Updating?** Replace the files in the folder you already loaded, hit **Reload** on the extension card and refresh the video tabs. Two copies of Doomscrollinator will fight over the same video. Neither one has a job to get back to.
 
-Extract the ZIP into a folder you plan to keep. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing manifest.json. Refresh any open video tabs. Pin the extension for quick access to the pixel skull.
+## Choose your level of commitment
 
-## Controls
+| Plays per video | What you tell yourself |
+| --- | --- |
+| 1× | “I’ll just watch one.” |
+| 2× | “Wait, what did he say?” |
+| 3× | “I’m learning the choreography.” |
 
-Click the skull to toggle auto-scroll globally or by platform. All four start enabled on a fresh install. Your existing platform and replay preferences carry over when you update in place.
+Click the skull to change the play count, switch individual platforms on or off, or shut the whole thing down. Pausing a clip, switching tabs or typing a comment suspends auto-scroll.
 
-**Plays per video** selects one play, two plays or three plays before advancing. A hidden tab or a focused comment box suspends scrolling. A paused video does not trigger an advance.
+### Ad skipper
 
-## Ad skipper
+Enabled by default. When Doomscrollinator spots an ad, it tries to scroll past it. The ad still loads, and you might hear the opening line of a mobile game ad before it disappears. The feature only runs inside the four supported feeds. It leaves regular YouTube, other sites and sponsor segments inside creator videos alone.
 
-On by default. Doomscrollinator looks for ad markers and English or Vietnamese ad labels on the currently playing clip. When it detects one, it scrolls ahead without waiting for the video to finish or replay. The master switch and each site’s switch also apply to Ad skipper. Turn off Ad skipper to keep normal end-of-video scrolling.
+### Statistics, for tax purposes
 
-Unlike an ad blocker, the extension lets ads load. You may see or hear the beginning of an ad. It can only advance inside the four supported feeds below. It never blocks ads on other sites or regular YouTube. Ads with missing or unfamiliar labels may play normally, and the extension cannot skip a sponsor segment within a creator’s video.
+**Settings** shows confirmed ad skips and estimated time saved by platform. If an ad had 24 seconds left and you were watching at 2× speed, you get 12 seconds back. If the duration is unknown, you get credit for the skip and zero seconds.
 
-## Settings and statistics
+What you do with those 12 seconds is your business. We both know it’s another video.
 
-The popup shows your all-time ad count and estimated time saved. Select **Settings** to see the totals for each platform, change preferences, pause counting, or reset the counters. Chrome also opens this page through the extension’s **Options** command.
+Preferences and totals stay in your Chrome profile. You can pause counting or reset the stats. No account, server or viewing history required. See the [privacy notes](extension/PRIVACY.md). For questions about this GitHub build, [open an issue](https://github.com/GDDuong/Doomscrollinator/issues).
 
-The totals start at zero with version 1.3. Existing scroll commands from earlier versions were never saved. The session counter at the bottom of the popup remains separate.
+## Help, I’ve seen this TikTok seven times
 
-- An ad skip counts once the extension sees a different clip playing shortly after its navigation attempt. Ignored clicks, ordinary auto-scrolls and manual swipes do not earn credit. Slow-loading transitions or a site reusing an indistinguishable player can cause undercounts.
-- Estimated time saved equals the remaining ad duration divided by the playback rate at the successful attempt. If 24 seconds remain at 2×, the estimate adds 12 seconds. Unknown durations contribute one confirmed skip and no time. The estimate measures avoided ad playback, not a reduction in overall screen time.
-- **Save statistics on this device** is on by default. Turn it off to pause counting while keeping current totals. **Reset statistics** clears totals for all platforms after confirmation. **Restore default settings** preserves totals and re-enables counting.
-- All totals belong to this installation in this Chrome profile. Reload the same unpacked folder to keep them. A Web Store installation has separate extension storage from a typical unpacked installation.
+Check that you picked **1×**. Then open the popup and look at the bottom line. The timer should move while the clip plays. If it says **Waiting for player**, refresh the page. If it says **Couldn’t advance**, check whether the site’s Next button works and disable any other auto-scroller.
 
-## Supported desktop views
+Yes, you can drag the progress bar to the last second to test it. We know you weren’t going to watch the full 47-part story time. 💀
 
-- YouTube Shorts. Regular watch pages are ignored.
-- TikTok’s home, For You, Following and Friends feeds. Individual video viewers need a way to go to the next clip.
-- Instagram Reels and individual reels with navigation.
-- Facebook Reels and individual reels with navigation.
+Version 1.3.1 keeps tracking after fast-forwarding, handles delayed TikTok restarts and uses the sites’ own controls and feed elements. It sends no simulated keys or wheel events. Sites change their layouts, so bugs can still happen. [Report one](https://github.com/GDDuong/Doomscrollinator/issues/new) with your Chrome version, the feed, your play count and the popup status. Please leave out private account details.
 
-Home feeds on Instagram and Facebook, Stories, live streams and photo slideshows without a normal video ending are outside the scope of this version. Site layouts can vary by language and account.
+## The fossil record
 
-## If a clip repeats
+| Version | What happened |
+| --- | --- |
+| [v1.3.1](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.1) | TikTok learned to let go. Direct feed navigation and live playback status. |
+| [v1.3.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.0) · Legacy | Added a settings page and a scoreboard for avoided ads. |
+| [v1.2.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.2.0) · Legacy | Added Ad skipper. |
+| [v1.1.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.1.0) · Legacy | Added Instagram and Facebook Reels. Updated TikTok navigation. |
+| [v1.0.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.0.0) · Legacy | YouTube Shorts and TikTok. The beginning of the end. |
 
-Check that the popup recognizes the site and the play count is 1×. Click outside comment fields. Allow a few seconds for a fallback if a navigation button does nothing. If it still fails, reopen the popup and note the status at the bottom. A “Couldn’t advance” message means the extension tried to advance but the feed didn’t move. Try one manual scroll. If reporting a problem, include the site, feed name, interface language, and popup status. No account details needed.
+## Run the checks
 
-On TikTok and Reels, the extension looks for a changed clip or visible movement before counting a scroll. On Shorts it counts navigation commands. The count resets when the page reloads.
+With Node.js 20 or newer, run these from the repo root. No dependency install needed.
 
-## Privacy
+```sh
+node tests/feed.cjs
+node tests/tiktok.cjs
+node tests/popup.cjs
+node tests/worker.cjs
+```
 
-The four desktop domains are included so the extension can recognize a feed opened without reloading the page. Only preferences and aggregate counters for each platform are saved locally. See PRIVACY.md for details. No browsing log, remote scripts, analytics, or network requests from the extension.
+These tests simulate browser events, layouts and Chrome storage. Live feeds can differ by account, language and site update.
 
-To retire the Doomscrollinator, choose **Remove** at `chrome://extensions`. Your thumbs have been reinstated.
+## Uninstall
+
+Go to `chrome://extensions` and click **Remove**. Your thumbs will be notified of their return to work.

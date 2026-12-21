@@ -27,20 +27,26 @@
     return false;
   }
 
+  function editing() {
+    const field = document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]');
+    if (!field) return false;
+    return !(tiktok && field.tagName === "INPUT" && ["range", "checkbox", "radio", "button"].includes(field.type));
+  }
+
   function enabled() {
     return chrome.runtime?.id && settings?.enabled && settings[platform] &&
       supported() && !document.hidden &&
-      !document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]');
+      !editing();
   }
 
   function eligible() {
     return enabled() && retry === null && performance.now() >= blockedUntil;
   }
 
-  function visibleArea(el) {
+  function visibleArea(el, allowFaded = false) {
     if (!el.isConnected || el.closest("[hidden]") ||
         ((youtube || !(el instanceof HTMLVideoElement)) && el.closest('[aria-hidden="true"]')) ||
-        !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return 0;
+        !el.checkVisibility({opacityProperty: !allowFaded, visibilityProperty: true})) return 0;
     const {left, right, top, bottom, width, height} = el.getBoundingClientRect();
     const w = Math.min(innerWidth, right) - Math.max(0, left);
     const h = Math.min(innerHeight, bottom) - Math.max(0, top);
@@ -57,11 +63,12 @@
     if (selected && visibleArea(selected)) return video === selected;
     if (youtube && document.querySelector('ytd-shorts video') && !video.closest('ytd-shorts')) return false;
     const modal = !youtube && document.querySelector('[data-e2e="browse-video"] video, [role="dialog"] video');
-    if (modal && visibleArea(modal)) return video === modal;
-    const inFeed = tiktok && video.closest('article[data-scroll-index]');
+    if (modal && visibleArea(modal) && !(tiktok && modal.paused && !video.paused)) return video === modal;
+    const inFeed = tiktok && (video.closest(item) || video.closest('[data-e2e="feed-video"]'));
     if (area < Math.min(32000, innerWidth * innerHeight / 5)) return false;
     for (const other of document.querySelectorAll("video")) {
-      if (other === video || (inFeed && !other.closest('article[data-scroll-index]'))) continue;
+      if (other === video || (inFeed && !other.closest(item) && !other.closest('[data-e2e="feed-video"]'))) continue;
+      if (tiktok && other.paused && (!video.paused || (video.ended && video === current?.video))) continue;
       if (visibleArea(other) > area * 1.05) return false;
     }
     return true;
@@ -132,7 +139,7 @@
     if (!settings.skipAds || pending !== null || v.paused || v.ended ||
         performance.now() - lastInput < 400 || sameClip(attemptedAd, v)) return;
     if (!foreground(v, true) || !adVisible(v)) return;
-    if (!sameClip(current, v)) current = null;
+    if (!sameClip(current, v)) { restoreLoop(current); current = null; }
     const state = {video:v, path:location.pathname, source:v.currentSrc,
       card:v.closest(item), id:cardId(v), ad:true};
     // Confirm the label still belongs to this clip after the feed settles.
@@ -140,6 +147,7 @@
       pending = null;
       if (!eligible() || !settings.skipAds || !sameClip(state, v) || v.paused ||
           !foreground(v, true) || !adVisible(v)) return;
+      restoreLoop(current);
       current = null;
       attemptedAd = state;
       blockedUntil = performance.now() + 550;
@@ -162,16 +170,21 @@
       ? ['#navigation-button-down button, button#navigation-button-down, ytd-shorts button[aria-label="Next video" i], ytd-shorts button[aria-label="Video tiếp theo" i]']
       : tiktok
         ? (location.pathname.includes("/video/") ?
-          ['[data-e2e="arrow-right"], [data-e2e="arrow-down"]', labelSelector] :
+          ['[data-e2e="arrow-right"], [data-e2e="arrow-down"]', '[data-e2e="feed-navigation-next"]', labelSelector] :
           ['[data-e2e="feed-navigation-next"]', '[data-e2e="arrow-down"], [data-e2e="arrow-right"]', labelSelector])
         : [labelSelector, downSelector];
     const dialog = v.closest('[role="dialog"]');
     const generic = '[aria-label="Next" i], [aria-label="Tiếp" i], [aria-label="Tiếp theo" i]';
     if (!youtube && !tiktok) selectors.push(generic);
     for (const selector of selectors) {
-      for (const el of document.querySelectorAll(selector)) {
-        const control = el.closest('button, [role="button"]') || el;
-        if (typeof control.click !== "function" || !visibleArea(control)) continue;
+      const matches = [...document.querySelectorAll(selector)];
+      for (const el of matches) {
+        const clickable = 'button, [role="button"]';
+        const control = el.closest(clickable) || el.querySelector?.(clickable) || el;
+        // Some feeds fade their own next control when the pointer is idle.
+        // Only accept that case for a unique, on-screen feed navigation control.
+        const feedButton = matches.length === 1 && (selector === '[data-e2e="feed-navigation-next"]' || youtube);
+        if (typeof control.click !== "function" || !visibleArea(control, feedButton)) continue;
         if (!youtube && !tiktok && (control.closest('nav, [role="navigation"], [role="menu"], [role="listbox"]')
             || (dialog && !dialog.contains(control)))) continue;
         if (selector === generic) {
@@ -195,7 +208,8 @@
   }
 
   function adjacent(v) {
-    const selector = youtube ? reel : v.closest("article") ? "article" : post;
+    const selector = youtube ? reel : v.closest("article") ? "article" :
+      tiktok && v.closest('[data-e2e="feed-video"]') ? '[data-e2e="feed-video"]' : post;
     const card = v.closest(selector);
     if (card) {
       let next = card.nextElementSibling;
@@ -233,26 +247,20 @@
       const style = getComputedStyle(el);
       if (!/^(auto|scroll)$/.test(style.overflowY)) continue;
       if (!/^(y|both|block)/.test(style.scrollSnapType) &&
-          !(tiktok && !location.pathname.includes("/video/") && el.querySelector('article[data-scroll-index]'))) continue;
-      el.scrollBy({top: el.clientHeight, behavior: "instant"});
+          !(tiktok && !location.pathname.includes("/video/") && el.querySelector('article[data-scroll-index], [data-e2e="feed-video"]'))) continue;
+      // Move only this site's snap container. No wheel or keyboard events.
+      el.scrollTo({top: el.scrollTop + el.clientHeight, behavior: "instant"});
       return true;
     }
     return false;
   }
 
-  function arrowDown(v) {
-    const target = youtube ? document.body : v;
-    if (!target) return false;
-    for (const type of ["keydown", "keyup"]) {
-      target.dispatchEvent(new KeyboardEvent(type, {
-        key: "ArrowDown", code: "ArrowDown", keyCode: 40, which: 40,
-        bubbles: true, cancelable: true, composed: true
-      }));
-    }
-    return true;
-  }
-
   function cardId(v) {
+    if (tiktok) {
+      const wrapper = v.closest('[id^="xgwrapper-"]');
+      const match = wrapper?.id?.match(/^xgwrapper-\d+-(\d+)$/);
+      if (match) return "tt:" + match[1];
+    }
     return v.closest("article[data-scroll-index]")?.getAttribute("data-scroll-index");
   }
 
@@ -300,10 +308,20 @@
 
   // Never queue a second navigation if the first moved the feed. A button
   // click can be ignored, especially on layouts that only support scroll snap.
-  function advance(state) {
+  function advance(state, wait = 0) {
     const v = state.video;
     const button = nextControl(v);
-    if (button && (button.disabled || button.getAttribute("aria-disabled") === "true")) return;
+    if (button && (button.disabled || button.getAttribute("aria-disabled") === "true")) {
+      if (!tiktok) return;
+      if (wait >= 2) { stalled = state; return; }
+      retry = setTimeout(() => {
+        retry = null;
+        if (!enabled() || !sameClip(state, v) || !foreground(v, state.ad)) return;
+        if (state.ad && (!settings.skipAds || !adVisible(v))) return;
+        advance(state, wait + 1);
+      }, 350 * (wait + 1));
+      return;
+    }
     const start = v.getBoundingClientRect().top;
     const steps = [];
     if (button) steps.push(() => { button.click(); return true; });
@@ -314,7 +332,7 @@
       return true;
     });
     if (!youtube) steps.push(() => scrollFeed(v));
-    steps.push(() => arrowDown(v));
+
 
     function attempt() {
       while (steps.length) {
@@ -333,7 +351,7 @@
             return;
           }
           if (state.ad && (!settings.skipAds || !adVisible(v))) return;
-          if (v.paused && !v.ended) return;
+          if (v.paused && !v.ended && !(tiktok && state.ended)) return;
           attempt();
         }, 900);
         return;
@@ -344,6 +362,7 @@
   }
 
   function reset() {
+    restoreLoop(current);
     clearTimeout(retry);
     retry = null;
     clearTimeout(pending);
@@ -352,8 +371,10 @@
   }
 
   function sameClip(state, video) {
-    return state?.video === video && state.path === location.pathname &&
-      state.source === video.currentSrc && state.card === video.closest(item) && state.id === cardId(video);
+    if (state?.video !== video || state.path !== location.pathname || state.id !== cardId(video)) return false;
+    // A renewed blob URL does not change a stable TikTok video ID.
+    if (tiktok && !state.ad && state.id?.startsWith("tt:")) return true;
+    return state.source === video.currentSrc && state.card === video.closest(item);
   }
 
   function finished(state, wrapped) {
@@ -371,12 +392,59 @@
     pending = setTimeout(() => {
       const v = state.video;
       const valid = current === state && sameClip(state, v) && eligible() &&
-        foreground(v) && !(v.paused && !v.ended);
+        foreground(v) && (!v.paused || v.ended || (tiktok && state.ended));
       reset();
       if (!valid) return;
       blockedUntil = performance.now() + 550;
       advance(state);
     }, 150);
+  }
+
+  // A looping HTML video normally suppresses "ended". For the final pass
+  // only, let Chrome emit that event, then put the original loop flag back.
+  // TikTok can also restart videos itself, independent of the HTML loop flag.
+  function restoreLoop(state) {
+    if (!state?.restoreLoop) return;
+    state.restoreLoop = false;
+    state.video.loop = true;
+  }
+
+  function tiktokProgress(state, now, type) {
+    const v = state.video;
+    const duration = v.duration;
+    const rate = v.playbackRate;
+    const clock = performance.now();
+    // A drag can jump from the last frame to the first. Track its actual
+    // lifetime instead of ignoring every loop shortly after a click.
+    const canWrap = !state.dragging && clock >= (state.rewindUntil ?? 0);
+    const elapsed = Math.max(0, (clock - (state.sampledAt ?? clock)) / 1000);
+    const slack = Math.min(1.8, Math.max(.55, elapsed + .12)) * rate;
+    const edge = Math.min(duration * .30, slack);
+    const prior = state.time;
+    state.time = now;
+    state.sampledAt = clock;
+
+    if (now > duration / 2) state.ended = false;
+    // Remember a backward jump even if "timeupdate" arrives before "seeking"
+    // or the player sits paused at zero while it buffers. Don't advance on
+    // the paused frame itself. A drag or rewind disarms this candidate.
+    if (prior >= duration - edge && now <= edge && canWrap && !state.ended) {
+      state.restartAt = clock;
+      state.restartLimit = edge;
+    }
+    if (!canWrap || now > (state.restartLimit ?? 0) || clock - state.restartAt > 5000) {
+      state.restartAt = undefined;
+    }
+    if (state.restartAt !== undefined && !v.paused && !v.seeking && type !== "seeking") {
+      state.restartAt = undefined;
+      if (foreground(v)) finished(state, true);
+      return;
+    }
+    if (v.loop && !v.paused && !v.seeking && duration - now <= 1.5 * rate &&
+        state.plays + 1 >= settings.plays && foreground(v)) {
+      v.loop = false;
+      state.restoreLoop = true;
+    }
   }
 
   function sample(event) {
@@ -388,7 +456,8 @@
     }
     if (!eligible()) return;
     if (event.type === "playing" && settings.skipAds) tryAd(v);
-    if (!Number.isFinite(v.duration) || v.duration <= 0 || v.playbackRate <= 0) return;
+    const actualEnd = tiktok && event.type === "ended" && v.ended && sameClip(current, v);
+    if (!actualEnd && (!Number.isFinite(v.duration) || v.duration <= 0 || v.playbackRate <= 0)) return;
     if (v !== current?.video && v.paused && !v.ended) return;
     // Limit layout reads during playback to candidate changes and boundaries.
     if (!sameClip(current, v) && !foreground(v)) return;
@@ -410,6 +479,20 @@
       return;
     }
     if (v.ended) return;
+    if (tiktok) {
+      // A deliberate seek back into the clip supersedes a queued advance.
+      if (pending !== null && state.plays >= settings.plays &&
+          (state.dragging || performance.now() < state.rewindUntil) &&
+          event.type === "seeking" && now < v.duration * .9) {
+        clearTimeout(pending);
+        pending = null;
+        state.plays--;
+        state.ended = false;
+      }
+      if (state.ended && now < v.duration * .5) state.ended = false;
+      tiktokProgress(state, now, event.type);
+      return;
+    }
     if (state.ended && now < v.duration * 0.5) state.ended = false;
 
     // Native loop=true skips "ended". Require a jump across the end/start
@@ -435,21 +518,54 @@
     cancelVerification();
     lastInput = performance.now();
     stalled = null;
-    if (retry !== null || pending !== null || event.type === "wheel" ||
-        ["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(event.key)) reset();
+    const navigation = event.type === "wheel" ||
+      ["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(event.key);
+    if (tiktok && !navigation) {
+      const release = event.type === "pointerup" || event.type === "pointercancel";
+      // A release can follow an actual ended event. Keep that navigation.
+      if (!release && (retry !== null || (pending !== null && !current?.plays))) reset();
+      if (!current) return;
+      const v = current.video;
+      if (event.type === "pointerdown") {
+        current.dragging = true;
+        current.restartAt = undefined;
+      } else if (release) {
+        current.dragging = false;
+        // Start from the user's chosen position, even when seeked is delayed.
+        if (pending === null && !v.ended && sameClip(current, v)) {
+          current.time = v.currentTime;
+          current.sampledAt = performance.now();
+          current.rewindUntil = 0;
+          if (enabled() && Number.isFinite(v.duration) && v.duration > 0)
+            tiktokProgress(current, v.currentTime, "release");
+        }
+      } else if (event.type === "keydown") {
+        // Only backwards seeks can masquerade as a loop.
+        const rewind = ["ArrowLeft", "Home", "j", "J", "0"].includes(event.key);
+        current.rewindUntil = rewind ? lastInput + 650 : 0;
+        if (rewind) current.restartAt = undefined;
+      }
+      return;
+    }
+    if (retry !== null || pending !== null || navigation) reset();
   }
-  for (const type of ["pointerdown", "pointerup", "wheel", "keydown", "touchstart"]) {
+  for (const type of ["pointerdown", "pointerup", "wheel", "keydown", tiktok ? "pointercancel" : "touchstart"]) {
     document.addEventListener(type, userInput, {capture: true, passive: true});
   }
+  if (tiktok) window.addEventListener("blur", () => {
+    if (current) current.dragging = false;
+  });
   document.addEventListener("yt-navigate-start", reset, true);
   document.addEventListener("visibilitychange", () => { cancelVerification(); reset(); }, true);
   window.addEventListener("pagehide", () => { cancelVerification(); reset(); });
   window.addEventListener("popstate", reset);
 
   // Some players suppress media events or rewind without sending "ended".
-  // Sample the playing clip as a backup without changing the page's loop flag.
+  // Sample the playing clip as a backup if the site suppresses events.
   function monitor() {
-    if (!chrome.runtime?.id) { clearInterval(poll); return; }
+    if (!chrome.runtime?.id) { restoreLoop(current); clearInterval(poll); return; }
+    if (tiktok && current?.restoreLoop && (!enabled() || !sameClip(current, current.video) ||
+        !visibleArea(current.video))) restoreLoop(current);
     if (!eligible() || pending !== null) return;
     const v = current?.video;
     if (settings.skipAds && performance.now() >= nextAdCheck) {
@@ -487,7 +603,7 @@
     nextAdCheck = 0;
     clearInterval(poll);
     settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
-    if ((!youtube || settings.skipAds) && settings.enabled && settings[platform]) poll = setInterval(monitor, youtube ? 400 : 220);
+    if ((!youtube || settings.skipAds) && settings.enabled && settings[platform]) poll = setInterval(monitor, youtube ? 400 : tiktok ? 160 : 220);
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
@@ -497,8 +613,19 @@
     }
     if (Object.keys(changes).some(key => key !== "saveStats" && Object.hasOwn(doomDefaults, key))) reload();
   });
+  function feedStatus() {
+    if (!tiktok || !supported()) return null;
+    if (editing()) return "Waiting for text input to finish";
+    if (retry !== null || pending !== null) return "Advancing";
+    if (!current || !sameClip(current, current.video) || !foreground(current.video, true)) return "Waiting for player";
+    const v = current.video;
+    if (v.paused && !v.ended) return "Paused";
+    if (!Number.isFinite(v.duration)) return "Waiting for duration";
+    return "Play " + Math.min(settings.plays, current.plays + 1) + "/" + settings.plays +
+      " · " + Math.floor(v.currentTime) + "s / " + Math.ceil(v.duration) + "s";
+  }
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (message?.type === "doom-status") respond({platform, supported: supported(), count,
+    if (message?.type === "doom-status") respond({platform, supported: supported(), count, detail: feedStatus(),
       stalled: !!stalled && sameClip(stalled, stalled.video) && !!visibleArea(stalled.video)});
   });
   reload();

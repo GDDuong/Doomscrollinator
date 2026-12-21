@@ -10,7 +10,8 @@ function renderStatus() {
   byId("status").textContent = !on ? "Auto-scroll is off" :
     !tab?.supported ? "Open Shorts, TikTok or Reels to start" :
     !ready ? site + " is switched off" :
-    tab.stalled ? site + " · Couldn’t advance. Try scrolling once." :
+    tab.stalled ? site + " · Couldn’t advance. Check the Next button." :
+    tab.detail ? site + " · " + tab.detail + " · " + tab.count + (tab.count === 1 ? " scroll" : " scrolls") :
     site + " active  ·  " + tab.count + (tab.count === 1 ? " scroll" : " scrolls") + " this session";
 }
 async function load() {
@@ -37,6 +38,17 @@ document.addEventListener("change", async ({target}) => {
   }
 });
 load();
+// Refresh just the status while the popup is open. No playback data is stored.
+async function refreshStatus() {
+  if (tab?.platform !== "tiktok") return;
+  const [active] = await chrome.tabs.query({active:true, currentWindow:true});
+  if (!active?.id) return;
+  try {
+    tab = await chrome.tabs.sendMessage(active.id, {type:"doom-status"});
+    renderStatus();
+  } catch { /* The user may have navigated or reloaded. */ }
+}
+setInterval(refreshStatus, 1000);
 
 function paintStats(raw) {
   const totals = sumStats(readStats(raw));

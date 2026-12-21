@@ -1,14 +1,22 @@
-# Doomscrollinator 1.3.0
+# Doomscrollinator 1.3.1
 
 Your thumbs are on paid leave. 💀
 
 ## Updating from an earlier version
 
 1. Extract the ZIP into the **same folder** you loaded in Chrome. Replace the old files. Make sure the folder still contains manifest.json at the top level.
-2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.3.0**. This version adds no permissions beyond those in 1.2.
+2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.3.1**. This version adds no permissions beyond those in 1.2.
 3. Refresh your open video tabs. Start a video on TikTok’s For You or Following feed. At 1× it should advance after one complete play.
 
 Loading a second copy from another folder can cause double scrolling. If you already did that, disable the old copy.
+
+## What changed in 1.3.1
+
+Fast-forwarding on TikTok no longer suppresses end detection. You can drag the progress bar near the end or skip ahead with the keyboard. Rewinding to the start does not count as watching a full pass.
+
+TikTok can restart a clip while it is still buffering. The extension now remembers the restart across that pause and checks the current clip ID when the player is reused. On the final requested play, it temporarily switches off native looping near the end of the video so a normal playback end can be detected. It restores the loop flag on exit or cancellation.
+
+All four sites use their own navigation controls or the next item in the feed. There is no simulated keyboard or mouse-wheel fallback. If the extension cannot find usable navigation, it leaves the page alone and reports the problem in the popup.
 
 ## First install on desktop Chrome
 
@@ -46,9 +54,20 @@ The totals start at zero with version 1.3. Existing scroll commands from earlier
 
 Home feeds on Instagram and Facebook, Stories, live streams and photo slideshows without a normal video ending are outside the scope of this version. Site layouts can vary by language and account.
 
+## Checking TikTok
+
+Open a video in For You or Following, use 1× and open the popup. The bottom line updates while the popup is open.
+
+- **Play 1/1** with a moving timer means the player is being tracked. With 2× or 3×, the first loops are intentional.
+- **Waiting for player** means the extension has not identified an active visible video yet.
+- **Waiting for text input to finish** means the comment or search box still has focus.
+- **Advancing** means a navigation action is underway. **Couldn’t advance** means the site did not expose a usable next control or the feed stayed in place.
+
+If two auto-scroll tools are enabled, disable one to avoid competing navigation. After updating an unpacked extension, reload the website tab too.
+
 ## If a clip repeats
 
-Check that the popup recognizes the site and the play count is 1×. Click outside comment fields. Allow a few seconds for a fallback if a navigation button does nothing. If it still fails, reopen the popup and note the status at the bottom. A “Couldn’t advance” message means the extension tried to advance but the feed didn’t move. Try one manual scroll. If reporting a problem, include the site, feed name, interface language, and popup status. No account details needed.
+Check that the popup recognizes the site and the play count is 1×. Click outside comment fields. Allow a few seconds for a fallback if a navigation button does nothing. If it still fails, reopen the popup and note the status at the bottom. Try one manual scroll. If reporting a problem, include the site, feed name, interface language, and popup status. No account details needed.
 
 On TikTok and Reels, the extension looks for a changed clip or visible movement before counting a scroll. On Shorts it counts navigation commands. The count resets when the page reloads.
 
