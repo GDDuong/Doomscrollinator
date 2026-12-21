@@ -48,3 +48,17 @@ footer.ready i {background:var(--lime); box-shadow:0 0 8px #c3ff4655}
   input::after {transition:transform .16s ease}
   header:hover img {transform:rotate(-8deg)}
 }
+.totals {display:grid; grid-template-columns:1fr 1.2fr auto; gap:6px; align-items:center; padding:14px 0 9px; border-bottom:1px solid var(--line)}
+.totals strong,.totals small {display:block}
+.totals strong {font:bold 17px/1.2 Consolas,monospace; color:var(--lime); overflow-wrap:anywhere}
+.totals small {font-size:12px;color:var(--muted)}
+button {font:600 13px "Segoe UI",Arial,sans-serif; border:1px solid #7156ae; background:#33274e; color:#f0e9ff; border-radius:8px; padding:8px 10px; cursor:pointer}
+button:hover {background:#503d7d}
+button:focus-visible {outline:2px solid var(--lime); outline-offset:3px}
+.totals + section h2 {margin-top:10px}
+body:has(.totals) fieldset {margin-top:9px}
+body:has(.totals) legend {float:left; line-height:36px; letter-spacing:1px}
+body:has(.totals) .options {margin:0 0 0 131px}
+body:has(.totals) label:not(.master) {min-height:33px}
+body:has(.totals) .master {padding:10px 14px}
+body:has(.totals) header img {width:52px; height:52px}

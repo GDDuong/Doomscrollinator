@@ -1,0 +1,40 @@
+body {width:auto; min-height:100vh; background:#100d1b; font-size:16px}
+header {padding:14px max(20px,calc((100% - 1050px)/2)); flex-wrap:wrap}
+header h1 {font-size:24px}
+.version {font:bold 12px Consolas,monospace; color:#d8c8ff}
+#saveStatus {margin-left:auto; font-size:13px; color:var(--lime)}
+main {max-width:1090px; padding:32px 20px 42px; margin:auto}
+.intro {display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 20px; margin:0 0 22px}
+.intro h2 {font:800 clamp(30px,4vw,39px)/1.1 "Segoe UI",Arial,sans-serif; text-transform:none; letter-spacing:-1.6px; color:#fff6dc; margin:0}
+.intro p {font-size:15px; color:#c5b8dd}
+.layout {display:grid; grid-template-columns:minmax(300px, .77fr) minmax(425px,1.23fr); gap:20px; align-items:start}
+.panel {background:var(--ink); border:1px solid var(--line); border-radius:18px; padding:24px; min-width:0}
+.controls label {min-height:43px}
+.controls h2,h3 {font:700 12px Consolas,monospace; text-transform:uppercase; letter-spacing:1.6px; color:#d6caef; margin:22px 0 7px}
+h3 {margin:0}
+.controls fieldset {margin:17px 0 20px}
+#adNote,.stats p,dialog p {color:var(--muted);font-size:14px;line-height:1.5}
+.scores {display:flex; gap:18px 36px; flex-wrap:wrap; margin:18px 0 24px}
+.scores div {min-width:30%; display:grid; gap:6px}
+.scores span {font-size:15px; color:#ddd2f4}
+.scores strong {font:800 clamp(26px,3.4vw,38px)/1.1 Consolas,monospace; color:var(--lime); letter-spacing:-1px; overflow-wrap:anywhere}
+#totalTime {color:#d1b9ff}
+table {width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums}
+td,th {border-bottom:1px solid var(--line); padding:13px 4px; text-align:right; overflow-wrap:anywhere}
+th:first-child {text-align:left}
+thead th {color:var(--muted); font-size:13px}
+th div {display:flex;align-items:center; gap:10px}
+th svg {width:21px;height:21px}
+#estimate {margin-top:16px}
+#missing {color:#ffce90}
+.tracking {border-top:1px solid var(--line); margin-top:18px; padding:18px 0 3px;font-size:15px}
+#clear {margin-top:17px;color:#ffb8b8;border-color:#815775;background:transparent}
+#clear:hover {background:#3c1d35}
+dialog {background:#241c36;color:white;border:1px solid #7156ae;border-radius:14px;width:min(400px,90%);padding:26px}
+dialog::backdrop {background:#070512bb}
+dialog h3 {font:700 22px "Segoe UI",Arial,sans-serif; text-transform:none; letter-spacing:-.4px; color:white}
+dialog p {margin:12px 0 22px}
+.actions {display:flex;justify-content:flex-end;gap:10px}
+#yes {color:var(--ink);background:#ffb8b8;border-color:#ffb8b8}
+@media(max-width:815px){.layout{grid-template-columns:1fr}main{max-width:630px}.panel{padding:18px}header h1{font-size:21px}}
+@media(max-width:500px){header{padding:10px 14px}header img{width:39px;height:39px}main{padding:20px 12px}.panel{padding:15px}#saveStatus{margin:0;width:100%}table,thead th{font-size:12px}th div{gap:4px}th svg{width:16px;height:16px}}

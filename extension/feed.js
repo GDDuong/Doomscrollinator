@@ -256,6 +256,48 @@
     return v.closest("article[data-scroll-index]")?.getAttribute("data-scroll-index");
   }
 
+  // Stats require a different playing clip. A dispatched key, attempted click
+  // or small movement on its own does not constitute a successful ad skip.
+  let verification = null;
+  function cancelVerification() {
+    clearTimeout(verification);
+    verification = null;
+  }
+
+  function remainingTime(video) {
+    const {duration, currentTime, playbackRate} = video;
+    if (!Number.isFinite(duration) || !Number.isFinite(currentTime) || currentTime < 0 ||
+        !Number.isFinite(playbackRate) || playbackRate <= 0 || duration <= 0) return null;
+    const ms = Math.round(1000 * (duration - currentTime) / playbackRate);
+    return ms > 86400000 ? null : Math.max(0, ms);
+  }
+
+  function verifySkip(state, ms) {
+    cancelVerification();
+    if (!settings.saveStats || state.reported || ms === 0) return;
+    const started = performance.now();
+    function check() {
+      verification = null;
+      const elapsed = performance.now() - started;
+      if (elapsed > 2200 || !enabled() || !settings.saveStats || !settings.skipAds ||
+          (ms !== null && elapsed >= ms)) return;
+      const previous = state.video;
+      for (const player of document.querySelectorAll("video")) {
+        if (player.paused || player.ended || !foreground(player, true)) continue;
+        const changed = player !== previous || (player.currentSrc && player.currentSrc !== state.source) ||
+          (cardId(player) != null && cardId(player) !== state.id);
+        if (!changed) continue;
+        // Ignore a second overlapping video if the original is still playing.
+        if (player !== previous && previous.isConnected && !previous.paused && foreground(previous, true)) continue;
+        state.reported = true;
+        chrome.runtime.sendMessage({type:"confirmed-skip", site:platform, ms}).catch(() => {});
+        return;
+      }
+      verification = setTimeout(check, 160);
+    }
+    verification = setTimeout(check, 160);
+  }
+
   // Never queue a second navigation if the first moved the feed. A button
   // click can be ignored, especially on layouts that only support scroll snap.
   function advance(state) {
@@ -277,12 +319,14 @@
     function attempt() {
       while (steps.length) {
         const step = steps.shift();
+        const remaining = state.ad ? remainingTime(v) : null;
         if (!step()) continue;
+        if (state.ad) verifySkip(state, remaining);
         if (youtube) { count++; return; }
         retry = setTimeout(() => {
           retry = null;
           if (!enabled()) return;
-          if (!sameClip(state, v) || !v.isConnected || !foreground(v, state.ad) ||
+          if (state.reported || !sameClip(state, v) || !v.isConnected || !foreground(v, state.ad) ||
               Math.abs(v.getBoundingClientRect().top - start) > 28) {
             count++;
             stalled = null;
@@ -388,6 +432,7 @@
   }
   function userInput(event) {
     if (!event.isTrusted) return;
+    cancelVerification();
     lastInput = performance.now();
     stalled = null;
     if (retry !== null || pending !== null || event.type === "wheel" ||
@@ -396,8 +441,9 @@
   for (const type of ["pointerdown", "pointerup", "wheel", "keydown", "touchstart"]) {
     document.addEventListener(type, userInput, {capture: true, passive: true});
   }
-  for (const type of ["visibilitychange", "yt-navigate-start"]) document.addEventListener(type, reset, true);
-  window.addEventListener("pagehide", reset);
+  document.addEventListener("yt-navigate-start", reset, true);
+  document.addEventListener("visibilitychange", () => { cancelVerification(); reset(); }, true);
+  window.addEventListener("pagehide", () => { cancelVerification(); reset(); });
   window.addEventListener("popstate", reset);
 
   // Some players suppress media events or rewind without sending "ended".
@@ -434,6 +480,7 @@
   }
 
   async function reload() {
+    cancelVerification();
     reset();
     stalled = null;
     attemptedAd = null;
@@ -443,7 +490,12 @@
     if ((!youtube || settings.skipAds) && settings.enabled && settings[platform]) poll = setInterval(monitor, youtube ? 400 : 220);
   }
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && Object.keys(changes).some(key => key in doomDefaults)) reload();
+    if (area !== "local") return;
+    if (changes.saveStats && settings) {
+      cancelVerification();
+      settings.saveStats = changes.saveStats.newValue !== false;
+    }
+    if (Object.keys(changes).some(key => key !== "saveStats" && Object.hasOwn(doomDefaults, key))) reload();
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type === "doom-status") respond({platform, supported: supported(), count,

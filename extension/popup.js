@@ -37,3 +37,17 @@ document.addEventListener("change", async ({target}) => {
   }
 });
 load();
+
+function paintStats(raw) {
+  const totals = sumStats(readStats(raw));
+  byId("totalAds").textContent = totals.ads.toLocaleString();
+  byId("totalTime").textContent = formatTime(totals.ms, true);
+  byId("totalTime").title = formatTime(totals.ms) + " of estimated ad playback avoided";
+}
+chrome.storage.local.get("skipStats").then(data => paintStats(data.skipStats));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.skipStats) paintStats(changes.skipStats.newValue);
+  if (Object.keys(changes).some(key => Object.hasOwn(doomDefaults, key))) load();
+});
+byId("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());

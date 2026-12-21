@@ -6,6 +6,7 @@
   <title>Doomscrollinator</title>
   <link rel="stylesheet" href="popup.css">
   <script defer src="settings.js"></script>
+  <script defer src="stats.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body>
@@ -22,6 +23,11 @@
       <span>Auto-scroll</span>
       <input type="checkbox" role="switch" id="enabled" checked>
     </label>
+    <div class="totals" aria-label="Local totals">
+      <div><strong id="totalAds">0</strong><small>Ads skipped</small></div>
+      <div><strong id="totalTime">0s</strong><small>Est. time saved</small></div>
+      <button id="settings" type="button" title="Open settings and statistics">Settings <span aria-hidden="true">↗</span></button>
+    </div>
     <section>
       <h2>Platforms</h2>
       <label>
