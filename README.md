@@ -50,6 +50,8 @@ Version 1.3.1 keeps tracking after fast-forwarding, handles delayed TikTok resta
 
 ## The fossil record
 
+Read the [full changelog](CHANGELOG.md) for fixes, permissions, known limitations and technical notes on each release commit.
+
 | Version | What happened |
 | --- | --- |
 | [v1.3.1](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.1) | TikTok learned to let go. Direct feed navigation and live playback status. |
@@ -59,6 +61,8 @@ Version 1.3.1 keeps tracking after fast-forwarding, handles delayed TikTok resta
 | [v1.0.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.0.0) · Legacy | YouTube Shorts and TikTok. The beginning of the end. |
 
 ## Run the checks
+
+See [Contributing](CONTRIBUTING.md) for how to document a commit, push or release.
 
 With Node.js 20 or newer, run these from the repo root. No dependency install needed.
 
