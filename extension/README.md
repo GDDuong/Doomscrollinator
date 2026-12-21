@@ -1,34 +1,42 @@
-# Doomscrollinator
+# Doomscrollinator 1.1.0
 
 Your thumbs are on paid leave. 💀
 
-## Install in desktop Chrome
+## Updating from 1.0
 
-1. Extract the ZIP into a folder you plan to keep. On Windows, use **Extract All**.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked**. Select the extracted folder that contains `manifest.json`.
-4. Refresh any open YouTube or TikTok tabs. Open a Short or a TikTok feed and start a video.
-5. For quick access, open Chrome’s Extensions menu and pin Doomscrollinator.
+1. Extract the ZIP into the **same folder** you loaded in Chrome. Replace the old files. Make sure the folder still contains manifest.json at the top level.
+2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.1.0**. Chrome may ask for access to Instagram and Facebook.
+3. Refresh your open video tabs. Start a video on TikTok’s For You or Following feed. At 1× it should advance after one complete play.
 
-Chrome loads this extension from that folder. If you move or delete it, you’ll have to load it again.
+Loading a second copy from another folder can cause double scrolling. If you already did that, disable the old copy.
+
+## First install on desktop Chrome
+
+Extract the ZIP into a folder you plan to keep. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing manifest.json. Refresh any open video tabs. Pin the extension for quick access to the pixel skull.
 
 ## Controls
 
-Auto-scroll starts **on** for both sites. Click the pixel skull in Chrome’s toolbar to switch everything off or disable just one site. **Plays per video** controls how many times a clip plays before advancing. Choose 1× for one play, 2× for a replay or 3× for “wait, what did I just watch?”
+Click the skull to toggle auto-scroll globally or by platform. All four start enabled on a fresh install. Your existing platform and replay preferences carry over when you update in place. The new Instagram and Facebook switches default to on.
 
-The popup shows how many scroll commands the extension has sent since this page loaded. A site can ignore a command. Reloading the tab resets the counter.
+**Plays per video** selects one play, two plays or three plays before advancing. A hidden tab or a focused comment box suspends scrolling. A paused video does not trigger an advance.
 
-## Where it works
+## Supported desktop views
 
-- YouTube Shorts at `/shorts/`. Regular YouTube watch pages are ignored.
-- TikTok’s desktop home, For You, Following and Friends feeds, plus individual video pages with a next control.
-- A visible, finite video must finish or loop back to the beginning. The extension waits while the tab is hidden or you’re typing in a text field. Pausing a video does not trigger a scroll.
-- Live streams and photo slideshows without a normal video ending are outside the scope of this version.
+- YouTube Shorts. Regular watch pages are ignored.
+- TikTok’s home, For You, Following and Friends feeds. Individual video viewers need a way to go to the next clip.
+- Instagram Reels and individual reels with navigation.
+- Facebook Reels and individual reels with navigation.
 
-If a clip repeats unexpectedly, check the popup switches and play count, click the page outside any comment box, and refresh. Disable any other automatic scrolling feature if clips get skipped. Some layouts hide the next button or ignore simulated key presses. Both platforms can change their page layouts.
+Home feeds on Instagram and Facebook, Stories, live streams and photo slideshows without a normal video ending are outside the scope of this version. Site layouts can vary by language and account.
 
-## Privacy and removal
+## If a clip repeats
 
-Only your four preferences are saved locally. No history, accounts, telemetry, network requests or remote scripts. The extension loads on the two desktop sites so it can detect navigation into a feed without a full page reload. It uses Chrome’s storage permission.
+Check that the popup recognizes the site and the play count is 1×. Click outside comment fields. Allow a few seconds for a fallback if a navigation button does nothing. If it still fails, reopen the popup and note the status at the bottom. A “Couldn’t advance” message means a video ending was detected but the feed didn’t move. Try one manual scroll. If reporting a problem, include the site, feed name, interface language, and popup status. No account details needed.
 
-Remove it from `chrome://extensions` using **Remove**. Your thumbs have been reinstated.
+On TikTok and Reels, the extension looks for a changed clip or visible movement before counting a scroll. On Shorts it counts navigation commands. The count resets when the page reloads.
+
+## Privacy
+
+The four desktop domains are included so the extension can recognize a feed opened without reloading the page. Only switch and play-count preferences are saved locally. No browsing log, remote scripts, analytics, or network requests from the extension.
+
+To retire the Doomscrollinator, choose **Remove** at `chrome://extensions`. Your thumbs have been reinstated.

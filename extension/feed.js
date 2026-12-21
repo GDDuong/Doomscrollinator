@@ -1,29 +1,45 @@
 (() => {
   "use strict";
-  const youtube = /(^|\.)youtube\.com$/.test(location.hostname);
-  const platform = youtube ? "youtube" : "tiktok";
+  const platform = location.hostname.replace(/^www\./, "").split(".")[0];
+  if (!Object.hasOwn(doomSites, platform)) return;
+  const youtube = platform === "youtube";
+  const tiktok = platform === "tiktok";
   const reel = "ytd-reel-video-renderer";
-  const post = "article, [data-e2e='recommend-list-item-container'], [data-e2e='feed-item']";
-  const nextButton = youtube
-    ? '#navigation-button-down button, button#navigation-button-down, ytd-shorts button[aria-label="Next video" i], ytd-shorts button[aria-label="Video tiếp theo" i]'
-    : 'button[data-e2e="arrow-right"], button[data-e2e="arrow-down"], button[aria-label="Next video" i], button[aria-label="Video tiếp theo" i], button[aria-label="Go to next video" i]';
-  let settings, current = null, pending = null;
-  let lastInput = -Infinity, blockedUntil = 0, count = 0;
+  const post = tiktok
+    ? 'article[data-scroll-index], article, [data-e2e="recommend-list-item-container"], [data-e2e="feed-item"]'
+    : 'article, [role="article"]';
+  const item = youtube ? reel : post;
+  let settings, current = null, pending = null, retry = null, poll = null;
+  let lastInput = -Infinity, blockedUntil = 0, count = 0, stalled = null;
 
   function supported() {
-    return youtube ? /^\/shorts(?:\/|$)/.test(location.pathname)
-      : /^\/(?:foryou|following|friends)?\/?$/.test(location.pathname)
-        || /^\/@[^/]+\/video\/\d+\/?$/.test(location.pathname);
+    const path = location.pathname;
+    switch (platform) {
+      case "youtube": return /^\/shorts(?:\/|$)/.test(path);
+      case "tiktok":
+        return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:foryou|following|friends)?\/?$/i.test(path)
+          || /^\/@[^/]+\/video\/\d+\/?$/.test(path);
+      case "instagram":
+        return /^\/reels\/?$/.test(path) || /^\/(?:[\w.]+\/)?reels?\/[\w-]+\/?$/.test(path)
+          && !/^\/reels\/(?:audio|trending|create)\/?$/.test(path);
+      case "facebook": return /^\/(?:reels\/?|reels?\/\d+\/?)$/.test(path);
+    }
+    return false;
   }
 
-  function eligible() {
+  function enabled() {
     return chrome.runtime?.id && settings?.enabled && settings[platform] &&
-      supported() && !document.hidden && performance.now() >= blockedUntil &&
+      supported() && !document.hidden &&
       !document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]');
   }
 
+  function eligible() {
+    return enabled() && retry === null && performance.now() >= blockedUntil;
+  }
+
   function visibleArea(el) {
-    if (!el.isConnected || el.closest('[hidden], [aria-hidden="true"]') ||
+    if (!el.isConnected || el.closest("[hidden]") ||
+        ((youtube || !(el instanceof HTMLVideoElement)) && el.closest('[aria-hidden="true"]')) ||
         !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) return 0;
     const {left, right, top, bottom, width, height} = el.getBoundingClientRect();
     const w = Math.min(innerWidth, right) - Math.max(0, left);
@@ -33,7 +49,7 @@
     return w * h;
   }
 
-  // Only the foreground player should advance. Both sites preload other videos.
+  // Only the foreground player should advance. The feeds preload other videos.
   function foreground(video) {
     const area = visibleArea(video);
     if (!area || video.closest('.ad-showing, .ad-interrupting')) return false;
@@ -42,43 +58,113 @@
     if (youtube && document.querySelector('ytd-shorts video') && !video.closest('ytd-shorts')) return false;
     const modal = !youtube && document.querySelector('[data-e2e="browse-video"] video, [role="dialog"] video');
     if (modal && visibleArea(modal)) return video === modal;
+    const inFeed = tiktok && video.closest('article[data-scroll-index]');
     if (area < Math.min(32000, innerWidth * innerHeight / 5)) return false;
     for (const other of document.querySelectorAll("video")) {
-      if (other !== video && visibleArea(other) > area * 1.05) return false;
+      if (other === video || (inFeed && !other.closest('article[data-scroll-index]'))) continue;
+      if (visibleArea(other) > area * 1.05) return false;
     }
     return true;
   }
 
-  function advance(video) {
-    const button = [...document.querySelectorAll(nextButton)].find(el => visibleArea(el));
-    if (button) {
-      if (button.disabled || button.getAttribute("aria-disabled") === "true") return false;
-      button.click();
-      return true;
-    }
+  // Match navigation controls, including labels on a nested SVG. A generic
+  // "Next" can belong to a photo carousel, so exclude unrelated controls.
+  const nextLabels = ["Next reel", "Next video", "Go to next video", "Navigate to next reel",
+    "Video tiếp theo", "Thước phim tiếp theo", "Reel tiếp theo", "Cuộn phim tiếp theo",
+    "Đi đến video tiếp theo", "Đi tới thước phim tiếp theo"];
+  const labelSelector = nextLabels.map(label => '[aria-label="' + label + '" i]').join(",");
+  const downSelector = ['Down chevron', 'Chevron down', 'Arrow down', 'Scroll down',
+    'Mũi tên xuống', 'Cuộn xuống', 'Navigate to next', 'Go to next reel']
+    .map(label => '[aria-label="' + label + '" i]').join(",");
 
-    // Layouts without navigation buttons often use a vertical snap container.
-    const selector = youtube ? reel : video.closest('article') ? 'article' : post;
-    const card = video.closest(selector);
+  function nextControl(v) {
+    const selectors = youtube
+      ? ['#navigation-button-down button, button#navigation-button-down, ytd-shorts button[aria-label="Next video" i], ytd-shorts button[aria-label="Video tiếp theo" i]']
+      : tiktok
+        ? (location.pathname.includes("/video/") ?
+          ['[data-e2e="arrow-right"], [data-e2e="arrow-down"]', labelSelector] :
+          ['[data-e2e="feed-navigation-next"]', '[data-e2e="arrow-down"], [data-e2e="arrow-right"]', labelSelector])
+        : [labelSelector, downSelector];
+    const dialog = v.closest('[role="dialog"]');
+    const generic = '[aria-label="Next" i], [aria-label="Tiếp" i], [aria-label="Tiếp theo" i]';
+    if (!youtube && !tiktok) selectors.push(generic);
+    for (const selector of selectors) {
+      for (const el of document.querySelectorAll(selector)) {
+        const control = el.closest('button, [role="button"]') || el;
+        if (typeof control.click !== "function" || !visibleArea(control)) continue;
+        if (!youtube && !tiktok && (control.closest('nav, [role="navigation"], [role="menu"], [role="listbox"]')
+            || (dialog && !dialog.contains(control)))) continue;
+        if (selector === generic) {
+          // Require a paired Previous / Next control stacked vertically in
+          // the viewer. Excludes horizontal carousels and other Next buttons.
+          const r = control.getBoundingClientRect();
+          const previous = (dialog || document).querySelectorAll(
+            '[aria-label="Previous" i], [aria-label="Trước" i], [aria-label="Quay lại" i]');
+          if (r.width > 96 || r.left < innerWidth * .5 || ![...previous].some(prev => {
+            const up = prev.closest('button, [role="button"]') || prev;
+            if (!visibleArea(up)) return false;
+            const b = up.getBoundingClientRect();
+            return Math.abs(b.left - r.left) < 15 && b.bottom <= r.top + 3 && r.top - b.bottom < 125;
+          })) continue;
+        }
+        const link = control.closest('a[href]');
+        if (link && !/^\/reels?\//.test(link.pathname)) continue;
+        return control;
+      }
+    }
+  }
+
+  function adjacent(v) {
+    const selector = youtube ? reel : v.closest("article") ? "article" : post;
+    const card = v.closest(selector);
     if (card) {
       let next = card.nextElementSibling;
       while (next && !next.matches(selector)) next = next.nextElementSibling;
-      // A virtualized feed may put each article inside a separate wrapper.
-      if (!next && !youtube && selector === "article") {
-        const root = card.closest("main, [role='main']") || document;
-        const articles = [...root.querySelectorAll("article")];
-        const index = articles.indexOf(card);
-        if (index >= 0) next = articles[index + 1];
+      if (!next && !youtube) {
+        const scope = card.closest('[role="dialog"], main, [role="main"]') || document;
+        const cards = [...scope.querySelectorAll(selector)];
+        const index = cards.indexOf(card);
+        if (index >= 0) next = cards[index + 1];
       }
-      if (next && next.getBoundingClientRect().top > card.getBoundingClientRect().top + 20) {
-        next.scrollIntoView({block: "center", inline: "nearest", behavior: "instant"});
-        return true;
-      }
+      if (next && next.getBoundingClientRect().top > card.getBoundingClientRect().top + 20) return next;
     }
-    // Some builds expose navigation only via shortcuts. Never target a text field.
-    if (!document.body) return false;
+    if (youtube) return null;
+
+    // Some Reels layouts preload the next video without any article wrappers.
+    const scope = v.closest('[role="dialog"], main, [role="main"]') || document;
+    const rect = v.getBoundingClientRect();
+    let best, top = Infinity;
+    for (const candidate of scope.querySelectorAll("video")) {
+      if (candidate === v) continue;
+      const b = candidate.getBoundingClientRect();
+      if (b.width < rect.width * .6 || b.height < rect.height * .55 ||
+          Math.abs((b.left + b.right) - (rect.left + rect.right)) > rect.width * .6 ||
+          b.top < rect.bottom - 25 || b.top - rect.bottom > innerHeight * .8) continue;
+      if (b.top < top) { best = candidate; top = b.top; }
+    }
+    return best;
+  }
+
+  function scrollFeed(v) {
+    // Only scroll a vertical player container. Never scroll the comments or
+    // the whole document when an individual post has no next item.
+    for (let el = v.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (el.clientHeight < innerHeight * .45 || el.scrollHeight - el.clientHeight - el.scrollTop < 30) continue;
+      const style = getComputedStyle(el);
+      if (!/^(auto|scroll)$/.test(style.overflowY)) continue;
+      if (!/^(y|both|block)/.test(style.scrollSnapType) &&
+          !(tiktok && !location.pathname.includes("/video/") && el.querySelector('article[data-scroll-index]'))) continue;
+      el.scrollBy({top: el.clientHeight, behavior: "instant"});
+      return true;
+    }
+    return false;
+  }
+
+  function arrowDown(v) {
+    const target = youtube ? document.body : v;
+    if (!target) return false;
     for (const type of ["keydown", "keyup"]) {
-      document.body.dispatchEvent(new KeyboardEvent(type, {
+      target.dispatchEvent(new KeyboardEvent(type, {
         key: "ArrowDown", code: "ArrowDown", keyCode: 40, which: 40,
         bubbles: true, cancelable: true, composed: true
       }));
@@ -86,7 +172,55 @@
     return true;
   }
 
+  function cardId(v) {
+    return v.closest("article[data-scroll-index]")?.getAttribute("data-scroll-index");
+  }
+
+  // Never queue a second navigation if the first moved the feed. A button
+  // click can be ignored, especially on layouts that only support scroll snap.
+  function advance(state) {
+    const v = state.video;
+    const button = nextControl(v);
+    if (button && (button.disabled || button.getAttribute("aria-disabled") === "true")) return;
+    const start = v.getBoundingClientRect().top;
+    const steps = [];
+    if (button) steps.push(() => { button.click(); return true; });
+    steps.push(() => {
+      const next = adjacent(v);
+      if (!next) return false;
+      next.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
+      return true;
+    });
+    if (!youtube) steps.push(() => scrollFeed(v));
+    steps.push(() => arrowDown(v));
+
+    function attempt() {
+      while (steps.length) {
+        const step = steps.shift();
+        if (!step()) continue;
+        if (youtube) { count++; return; }
+        retry = setTimeout(() => {
+          retry = null;
+          if (!enabled()) return;
+          if (!sameClip(state, v) || !v.isConnected || !foreground(v) ||
+              Math.abs(v.getBoundingClientRect().top - start) > 28) {
+            count++;
+            stalled = null;
+            return;
+          }
+          if (v.paused && !v.ended) return;
+          attempt();
+        }, 900);
+        return;
+      }
+      stalled = state;
+    }
+    attempt();
+  }
+
   function reset() {
+    clearTimeout(retry);
+    retry = null;
     clearTimeout(pending);
     pending = null;
     current = null;
@@ -94,7 +228,7 @@
 
   function sameClip(state, video) {
     return state?.video === video && state.path === location.pathname &&
-      state.source === video.currentSrc && state.card === video.closest(youtube ? reel : post);
+      state.source === video.currentSrc && state.card === video.closest(item) && state.id === cardId(video);
   }
 
   function finished(state, wrapped) {
@@ -116,7 +250,7 @@
       reset();
       if (!valid) return;
       blockedUntil = performance.now() + 550;
-      if (advance(v)) count++;
+      advance(state);
     }, 150);
   }
 
@@ -124,7 +258,7 @@
     const v = event.target;
     if (!(v instanceof HTMLVideoElement)) return;
     if (event.type === "emptied" || event.type === "loadedmetadata") {
-      if (current?.video === v) reset();
+      if (current?.video === v && (youtube || !sameClip(current, v))) reset();
       return;
     }
     if (!eligible() || !Number.isFinite(v.duration) || v.duration <= 0 || v.playbackRate <= 0) return;
@@ -134,7 +268,7 @@
     if (!sameClip(current, v)) {
       reset();
       current = {video: v, path: location.pathname, source: v.currentSrc,
-        card: v.closest(youtube ? reel : post), time: 0, plays: 0, ended: false};
+        card: v.closest(item), id: cardId(v), time: 0, plays: 0, ended: false, resetAt: -Infinity};
     }
     const state = current;
     const now = v.currentTime;
@@ -153,10 +287,16 @@
     // Native loop=true skips "ended". Require a jump across the end/start
     // boundary, while playing, with no recent user scrub.
     const tail = Math.min(v.duration * 0.32, Math.max(0.48, v.playbackRate * 0.4));
-    const wrapped = state.time >= v.duration - tail && now <= tail &&
-      !v.paused && performance.now() - lastInput > 650;
+    const crossed = state.time >= v.duration - tail && now <= tail;
+    const wrapped = crossed && !v.paused && performance.now() - lastInput > 650;
+    if (!youtube && crossed && v.paused && event.type === "seeking" && performance.now() - lastInput > 650) {
+      state.resetAt = performance.now();
+    }
+    const resumed = !v.paused && now <= tail && performance.now() - state.resetAt < 500 &&
+      performance.now() - lastInput > 650;
+    if (!v.paused || now > tail) state.resetAt = -Infinity;
     state.time = now;
-    if (wrapped && foreground(v)) finished(state, true);
+    if ((wrapped || resumed) && foreground(v)) finished(state, true);
   }
 
   for (const type of ["timeupdate", "playing", "seeking", "seeked", "ended", "emptied", "loadedmetadata"]) {
@@ -165,7 +305,8 @@
   function userInput(event) {
     if (!event.isTrusted) return;
     lastInput = performance.now();
-    if (pending !== null || event.type === "wheel" ||
+    stalled = null;
+    if (retry !== null || pending !== null || event.type === "wheel" ||
         ["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(event.key)) reset();
   }
   for (const type of ["pointerdown", "pointerup", "wheel", "keydown", "touchstart"]) {
@@ -175,15 +316,41 @@
   window.addEventListener("pagehide", reset);
   window.addEventListener("popstate", reset);
 
+  // Some players suppress media events or rewind without sending "ended".
+  // Sample the playing clip as a backup without changing the page's loop flag.
+  function monitor() {
+    if (!chrome.runtime?.id) { clearInterval(poll); return; }
+    if (!eligible() || pending !== null) return;
+    const v = current?.video;
+    if (v?.ended && !current.ended && sameClip(current, v) && foreground(v)) {
+      sample({type: "ended", target: v});
+      return;
+    }
+    if (v && v.isConnected && !v.paused && sameClip(current, v) && visibleArea(v)) {
+      sample({type: "poll", target: v});
+      return;
+    }
+    for (const player of document.querySelectorAll("video")) {
+      if (!player.paused && foreground(player)) {
+        sample({type: "poll", target: player});
+        return;
+      }
+    }
+  }
+
   async function reload() {
     reset();
+    stalled = null;
+    clearInterval(poll);
     settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
+    if (!youtube && settings.enabled && settings[platform]) poll = setInterval(monitor, 220);
   }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && Object.keys(changes).some(key => key in doomDefaults)) reload();
   });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (message?.type === "doom-status") respond({platform, supported: supported(), count});
+    if (message?.type === "doom-status") respond({platform, supported: supported(), count,
+      stalled: !!stalled && sameClip(stalled, stalled.video) && !!visibleArea(stalled.video)});
   });
   reload();
 })();

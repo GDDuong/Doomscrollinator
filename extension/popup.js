@@ -5,15 +5,16 @@ function renderStatus() {
   const ready = on && tab?.supported && byId(tab.platform).checked;
   byId("quip").textContent = on ? "Your thumbs are on paid leave." : "Your thumbs are back on duty.";
   document.querySelector("footer").classList.toggle("ready", !!ready);
-  const site = tab?.platform === "youtube" ? "YouTube Shorts" : "TikTok";
+  const site = doomSites[tab?.platform];
   byId("status").textContent = !on ? "Auto-scroll is off" :
-    !tab?.supported ? "Open Shorts or TikTok to start" :
+    !tab?.supported ? "Open Shorts, TikTok or Reels to start" :
     !ready ? site + " is switched off" :
+    tab.stalled ? site + " · Couldn’t advance. Try scrolling once." :
     site + " active  ·  " + tab.count + (tab.count === 1 ? " scroll" : " scrolls") + " this session";
 }
 async function load() {
   const settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
-  for (const key of ["enabled", "youtube", "tiktok"]) byId(key).checked = settings[key];
+  for (const key of ["enabled", ...Object.keys(doomSites)]) byId(key).checked = settings[key];
   document.querySelector('input[value="' + settings.plays + '"]').checked = true;
   const [active] = await chrome.tabs.query({active:true, currentWindow:true});
   if (active?.id != null) {
