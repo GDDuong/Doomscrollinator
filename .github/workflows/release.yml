@@ -1,0 +1,58 @@
+name: Test and release Doomscrollinator
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run all extension tests
+        run: |
+          for suite in tests/*.cjs; do
+            node "$suite" || exit 1
+          done
+      - name: Validate version, write release notes and verify ZIP
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 scripts/package.py "$TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-preview
+          path: dist
+      - name: Publish the tested archive on the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        working-directory: dist
+        run: |
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" "Doomscrollinator-$TAG.zip" --verify-tag \
+            --title "$(cat title.txt)" --notes-file notes.md

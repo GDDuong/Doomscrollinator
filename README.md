@@ -2,7 +2,7 @@
   <img src="extension/icons/128.png" alt="A pixel skull with red horns and lime green eyes" width="96">
   <h1>Doomscrollinator</h1>
   <p><strong>Automating the one physical activity you had left.</strong></p>
-  <p><a href="https://github.com/GDDuong/Doomscrollinator/releases/download/v1.3.1/Doomscrollinator-v1.3.1.zip"><strong>Download v1.3.1</strong></a> · <a href="https://github.com/GDDuong/Doomscrollinator/releases">All releases</a> · <a href="extension/PRIVACY.md">Privacy</a></p>
+  <p><a href="https://github.com/GDDuong/Doomscrollinator/releases/latest"><strong>Download latest release</strong></a> · <a href="https://github.com/GDDuong/Doomscrollinator/releases">All releases</a> · <a href="extension/PRIVACY.md">Privacy</a></p>
 </div>
 
 I got tired of scrolling through short videos, so I learned enough JavaScript to make the problem worse. 💀
@@ -11,7 +11,7 @@ Doomscrollinator is a desktop Chrome extension that moves to the next video when
 
 ## Give your thumbs the day off
 
-1. Download **Doomscrollinator-v1.3.1.zip** from [Releases](https://github.com/GDDuong/Doomscrollinator/releases/latest). Extract it somewhere permanent.
+1. Download the **Doomscrollinator-vX.Y.Z.zip** asset from [Releases](https://github.com/GDDuong/Doomscrollinator/releases/latest). Extract it somewhere permanent.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder containing `manifest.json`. If you cloned this repo, select the [extension](extension/) folder.
 4. Refresh your open video tabs, pin the little skull and play a video.
