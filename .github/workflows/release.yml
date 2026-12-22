@@ -23,6 +23,8 @@ jobs:
           for suite in tests/*.cjs; do
             node "$suite" || exit 1
           done
+      - name: Check popup and settings layout in Chrome
+        run: python3 tests/layout.py
       - name: Validate version, write release notes and verify ZIP
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}

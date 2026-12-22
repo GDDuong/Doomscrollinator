@@ -43,6 +43,8 @@ async function fixture(tab,stored={}){
     q[platform].checked=false;await q.change({target:q[platform]});
     assert.ok(!q.ready&&!store[platform]);
  }
+ const localOff=await fixture({platform:'youtube',supported:true,count:0},{ads_youtube:false});
+ assert.match(localOff.adNote.textContent,/off for YouTube Shorts/);
  const warning=await fixture({platform:"tiktok",supported:true,stalled:true},store);
  assert.match(warning.status.textContent,/Couldn’t advance/);
  p.enabled.checked=false;await p.change({target:p.enabled});assert.equal(store.enabled,false);assert.match(p.status.textContent,/is off/);

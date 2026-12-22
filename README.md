@@ -38,6 +38,15 @@ The [automated tests](tests/) simulate feeds. They can catch bugs like that one,
 
 Click the skull to change the play count, switch individual platforms on or off, or shut the whole thing down. Pausing a clip, switching tabs or typing a comment suspends auto-scroll.
 
+### Settings
+
+The master switch above the categories pauses auto-scroll and ad skipping without clearing your choices.
+
+- **Platforms** — Turn each feed on or off.
+- **Playback** — Choose a default in the popup or Settings. Give individual feeds their own play count or select **Use default** to follow the popup again.
+- **Ad skipper** — Set the master switch and choose which feeds skip ads. You can keep scrolling on TikTok while letting its ads play.
+- **Statistics** — Review estimated time saved and skips per feed. Pause counting or reset totals independently of playback.
+
 ### Ad skipper
 
 Enabled by default. When Doomscrollinator spots an ad, it tries to scroll past it. The ad still loads, and you might hear the opening line of a mobile game ad before it disappears. The feature only runs inside the four supported feeds. It leaves regular YouTube, other sites and sponsor segments inside creator videos alone.
@@ -64,6 +73,7 @@ Read the [full changelog](CHANGELOG.md) for fixes, permissions, known limitation
 
 | Version | What happened |
 | --- | --- |
+| [v1.4.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.4.0) | Cleaner popup, four settings categories and per-platform ad and replay controls. |
 | [v1.3.1](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.1) | TikTok learned to let go. Direct feed navigation and live playback status. |
 | [v1.3.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.0) · Legacy | Added a settings page and a scoreboard for avoided ads. |
 | [v1.2.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.2.0) · Legacy | Added Ad skipper. |

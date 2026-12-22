@@ -9,26 +9,16 @@
   <script defer src="stats.js"></script>
   <script defer src="popup.js"></script>
 </head>
-<body>
-  <header>
-    <img src="icons/128.png" width="64" height="64" alt="">
-    <div>
-      <h1>Doomscrollinator</h1>
-      <p id="quip">Your thumbs are on paid leave.</p>
-    </div>
-  </header>
-  <main>
-    <label class="master">
+<body class="popup">
+<header><img src="icons/128.png" width="40" height="40" alt=""><div><h1>Doomscrollinator</h1><p id="quip">Your thumbs are on paid leave.</p></div><button id="settings" title="Open settings and statistics">Settings ↗</button></header>
+<main>
+<label class="master">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 4 8 7 8-7M4 13l8 7 8-7"/></svg>
       <span>Auto-scroll</span>
       <input type="checkbox" role="switch" id="enabled" checked>
     </label>
-    <div class="totals" aria-label="Local totals">
-      <div><strong id="totalAds">0</strong><small>Ads skipped</small></div>
-      <div><strong id="totalTime">0s</strong><small>Est. time saved</small></div>
-      <button id="settings" type="button" title="Open settings and statistics">Settings <span aria-hidden="true">↗</span></button>
-    </div>
-    <section>
+<footer role="status"><i></i><span id="status">Checking this tab…</span></footer>
+<section>
       <h2>Platforms</h2>
       <label>
         <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="5" width="26" height="18" rx="5" fill="#ff354f"/><path d="M12 10v8l7-4z" fill="white"/></svg>
@@ -54,24 +44,20 @@
         <span>Facebook Reels</span>
         <input type="checkbox" role="switch" id="facebook" checked>
       </label>
-    </section>
-    <section class="ads">
-      <label>
-        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14l11-7zM19 5v14"/></svg>
-        <span>Ad skipper</span>
-        <input type="checkbox" role="switch" id="skipAds" aria-describedby="adNote" checked>
-      </label>
-      <p id="adNote">Unlike an ad blocker, this scrolls past detected ads only in the four feeds above. It doesn’t block ads anywhere, including regular YouTube.</p>
-    </section>
-    <fieldset>
-      <legend>Plays per video</legend>
+    </section><fieldset>
+      <legend>Default plays per video</legend>
       <div class="options">
         <label><input type="radio" name="plays" value="1" checked><span>1×</span></label>
         <label><input type="radio" name="plays" value="2"><span>2×</span></label>
         <label><input type="radio" name="plays" value="3"><span>3×</span></label>
       </div>
-    </fieldset>
-  </main>
-  <footer role="status"><i></i><span id="status">Checking this tab…</span></footer>
-</body>
-</html>
+    </fieldset><section class="ads">
+      <label>
+        <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14l11-7zM19 5v14"/></svg>
+        <span>Ad skipper</span>
+        <input type="checkbox" role="switch" id="skipAds" aria-describedby="adNote" checked>
+      </label>
+      <p id="adNote">Unlike an ad blocker, this scrolls past ads in the four feeds only. Ads still load, including on regular YouTube.</p>
+    </section>
+<div class="scores"><div><strong id="totalAds">0</strong>Ads skipped</div><div><strong id="totalTime">0s</strong>Est. time saved</div></div>
+</main></body></html>

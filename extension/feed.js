@@ -603,6 +603,8 @@
     nextAdCheck = 0;
     clearInterval(poll);
     settings = readDoomSettings(await chrome.storage.local.get(doomDefaults));
+    settings.skipAds = settings.skipAds && settings["ads_" + platform];
+    settings.plays = settings["plays_" + platform] || settings.plays;
     if ((!youtube || settings.skipAds) && settings.enabled && settings[platform]) poll = setInterval(monitor, youtube ? 400 : tiktok ? 160 : 220);
   }
   chrome.storage.onChanged.addListener((changes, area) => {

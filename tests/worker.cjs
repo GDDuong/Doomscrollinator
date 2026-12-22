@@ -29,17 +29,34 @@ const flush=()=>new Promise(setImmediate);
  const html=read(manifest.options_ui.page),nodes={},ev={};
  for(const [,id]of html.matchAll(/\bid="([^"]+)"/g)){
    assert.ok(!nodes[id],'duplicate '+id);
-   nodes[id]={id,addEventListener:(k,f)=>ev[id+k]=f,showModal:()=>{}};
+   nodes[id]={id,setAttribute:(key,value)=>nodes[id][key]=value,addEventListener:(k,f)=>ev[id+k]=f,showModal:()=>{}};
  }
  const radio={};for(let i=1;i<=3;i++)radio['input[value="'+i+'"]']={value:String(i),name:'plays'};
  const document={getElementById:id=>nodes[id],querySelector:s=>radio[s],addEventListener:(k,f)=>ev[k]=f};
- const ctx=vm.createContext({chrome,document});for(const [,f]of html.matchAll(/<script defer src="([^"]+)"/g))run(ctx)(f);
+ const location={hash:""};const ctx=vm.createContext({chrome,document,location,window:{addEventListener:(k,f)=>ev[k]=f}});for(const [,f]of html.matchAll(/<script defer src="([^"]+)"/g))run(ctx)(f);
  await flush();assert.equal(nodes.totalAds.textContent,'102');assert.equal(nodes.totalTime.textContent,'3m 20s');assert.equal(nodes.missing.hidden,false);assert.ok(radio['input[value="2"]'].checked);
  await send('facebook',60000);assert.equal(nodes.facebookAds.textContent,'51');assert.equal(nodes.totalTime.textContent,'4m 20s');
- ev.change({target:{id:'skipAds',checked:false}});await flush();assert.equal(nodes.adNote.hidden,true);
+ for(const page of ['platforms','playback','ads','stats','unknown']){
+   location.hash='#'+page;ev.hashchange();
+   for(const key of ['platforms','playback','ads','stats']){
+     const selected=key===(page==='unknown'?'platforms':page);
+     assert.equal(nodes[key].hidden,!selected);
+     assert.equal(nodes['nav-'+key]['aria-current'],selected?'page':'false');
+   }
+ }
+ assert.equal(nodes.ads_tiktok.checked,true);
+ ev.change({target:{id:'ads_tiktok',checked:false}});await flush();
+ assert.equal((await send('tiktok',4000)).ok,false);
+ assert.equal(nodes.ads_youtube.checked,true);
+ ev.change({target:{id:'plays_facebook',value:'3'}});await flush();
+ assert.equal(db.plays_facebook,3);assert.equal(db.plays,2);
+ ev.change({target:{id:'tiktok',checked:false}});await flush();
+ assert.ok(nodes.ads_tiktok.disabled);assert.equal(db.ads_tiktok,false);
+ ev.change({target:{id:'skipAds' ,checked:false}});await flush();assert.equal(nodes.adNote.hidden,true);
+ assert.ok(nodes.ads_youtube.disabled);
  ev.clearclick();ev.confirmclose();await flush();assert.ok(db.skipStats);
  ev.restoreclick();nodes.confirm.returnValue='yes';ev.confirmclose();await flush();
- assert.equal(db.plays,1);assert.equal(db.skipAds,true);assert.equal(db.skipStats.youtube.ads,50);
+ assert.equal(db.ads_tiktok,true);assert.equal(db.plays_facebook,0);assert.equal(db.plays,1);assert.equal(db.skipAds,true);assert.equal(db.skipStats.youtube.ads,50);
  ev.clearclick();nodes.confirm.returnValue='yes';ev.confirmclose();await flush();assert.equal(nodes.totalAds.textContent,'0');assert.equal(db.skipStats,undefined);assert.equal(db.plays,1);
  console.log('PASS options load, live totals, changing preferences, cancel reset, restore settings, confirmed stats reset');
 })().catch(e=>{console.error(e);process.exitCode=1});

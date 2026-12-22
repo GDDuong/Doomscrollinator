@@ -1,16 +1,25 @@
-# Doomscrollinator 1.3.1
+# Doomscrollinator 1.4.0
 
 Your thumbs are on paid leave. 💀
 
 ## Updating from an earlier version
 
 1. Extract the ZIP into the **same folder** you loaded in Chrome. Replace the old files. Make sure the folder still contains manifest.json at the top level.
-2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.3.1**. This version adds no permissions beyond those in 1.2.
+2. Visit `chrome://extensions`, find Doomscrollinator and click the circular **Reload** button. Check that the card shows **1.4.0**. This version adds no permissions beyond those in 1.2.
 3. Refresh your open video tabs. Start a video on TikTok’s For You or Following feed. At 1× it should advance after one complete play.
 
 Loading a second copy from another folder can cause double scrolling. If you already did that, disable the old copy.
 
-## What changed in 1.3.1
+## What changed in 1.4.0
+
+Open **Settings** from the popup. The Auto-scroll switch above the categories controls all feeds without clearing your settings.
+
+- **Platforms** controls which feeds advance. Restore default settings resets preferences across all categories, keeping your statistics.
+- **Playback** sets the default play count and optional exceptions. Choose **Use default** to follow the popup again.
+- **Ad skipper** has its own master switch and one switch per enabled platform. Disabling a platform pauses skipping there and preserves its preference.
+- **Statistics** shows local totals, estimated time saved and controls for pausing or resetting counters.
+
+## Earlier TikTok fixes in 1.3.1
 
 Fast-forwarding on TikTok no longer suppresses end detection. You can drag the progress bar near the end or skip ahead with the keyboard. Rewinding to the start does not count as watching a full pass.
 

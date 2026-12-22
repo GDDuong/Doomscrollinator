@@ -82,6 +82,15 @@ for(const site of ['youtube','tiktok','instagram','facebook']){
  }
  function play(s){s.fire('playing');s.ui.poll?.();s.tick(200)}
  function next(s){s.video.currentSrc='another';s.card.tags=[];s.tick(180)}
+ await check('site ad switch preserves playback',s=>{
+  badge(s);play(s);assert.deepEqual(s.actions,[]);s.end();s.tick();assert.deepEqual(s.actions,['next']);
+ },{['ads_'+site]:false});
+ await check('site override takes priority over default plays',s=>{
+  s.wrap();s.tick();assert.deepEqual(s.actions,[]);s.wrap();s.tick();assert.deepEqual(s.actions,['next']);
+ },{plays:1,['plays_'+site]:2});
+ await check('site switch cancels pending skip',async s=>{
+  badge(s);s.fire('playing');await s.change({['ads_'+site]:false});s.tick();assert.deepEqual(s.actions,[]);
+ });
  await check('confirmed skip tracks time and speed once',s=>{
   s.video.duration=30;s.video.currentTime=2.5;s.video.playbackRate=2;badge(s);play(s);
   assert.equal(s.ui.records.length,0);next(s);s.tick(1000);s.tick(1200);

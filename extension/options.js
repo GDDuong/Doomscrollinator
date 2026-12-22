@@ -1,6 +1,6 @@
 "use strict";
 const byId = id => document.getElementById(id);
-const switches = ["enabled", "skipAds", "saveStats", ...Object.keys(doomSites)];
+const switches = ["enabled", "skipAds", "saveStats", ...Object.keys(doomSites), ...Object.keys(doomSites).map(site => "ads_"+site)];
 const dialog = byId("confirm");
 let operation;
 
@@ -8,6 +8,11 @@ function paintSettings(data) {
   const values = readDoomSettings(data);
   for (const key of switches) byId(key).checked = values[key];
   document.querySelector('input[value="' + values.plays + '"]').checked = true;
+  for (const site of Object.keys(doomSites)) {
+    byId("plays_"+site).value = String(values["plays_"+site]);
+    byId("ads_"+site).disabled = !values.skipAds || !values[site];
+    byId("hint_"+site).textContent = !values[site] ? "Platform off" : !values.skipAds ? "Skipper off" : "";
+  }
   byId("adNote").hidden = !values.skipAds;
   byId("quip").textContent = values.enabled ? "Your thumbs are on paid leave." : "Your thumbs are back on duty.";
   byId("trackingHelp").textContent = values.saveStats ?
@@ -44,6 +49,10 @@ async function save(action, success) {
 }
 
 document.addEventListener("change", ({target}) => {
+  if (target.id?.startsWith("plays_") && Object.hasOwn(doomDefaults, target.id)) {
+    save(() => chrome.storage.local.set({[target.id]:Number(target.value)}), "Saved on this device");
+    return;
+  }
   if (!switches.includes(target.id) && target.name !== "plays") return;
   const patch = target.name === "plays" ? {plays:Number(target.value)} : {[target.id]:target.checked};
   save(() => chrome.storage.local.set(patch), "Saved on this device");
@@ -54,7 +63,7 @@ function ask(resetStats) {
   byId("question").textContent = resetStats ? "Reset statistics?" : "Restore default settings?";
   byId("explain").textContent = resetStats ?
     "This permanently clears the ad counts and time saved for all four platforms. Your settings stay the same." :
-    "All switches will turn on and plays per video will return to 1×. Your statistics stay the same.";
+    "All switches will turn on and all platforms will follow the 1× default. Your statistics stay the same.";
   byId("yes").textContent = resetStats ? "Reset statistics" : "Restore defaults";
   dialog.returnValue = "cancel";
   dialog.showModal();

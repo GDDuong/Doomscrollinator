@@ -17,7 +17,7 @@ async function updateStats(message, sender) {
   if (ms !== null && (!Number.isSafeInteger(ms) || ms <= 0 || ms > 86400000)) return false;
   const data = await chrome.storage.local.get({...doomDefaults, skipStats:null});
   const cfg = readDoomSettings(data);
-  if (!cfg.enabled || !cfg.skipAds || !cfg[message.site] || !cfg.saveStats) return false;
+  if (!cfg.enabled || !cfg.skipAds || !cfg["ads_" + message.site] || !cfg[message.site] || !cfg.saveStats) return false;
   const skipStats = readStats(data.skipStats);
   const row = skipStats[message.site];
   row.ads++;

@@ -2,6 +2,29 @@
 
 [Download the latest version](https://github.com/GDDuong/Doomscrollinator/releases/latest) · [All releases and ZIP checksums](https://github.com/GDDuong/Doomscrollinator/releases)
 
+## [v1.4.0](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.4.0) · My settings needed a settings page
+
+I organized the one part of my screen time I could control. 💀
+
+### Redesigned popup and settings
+
+- Check the active tab, switch platforms, set the default replay count and view skip totals in a compact popup.
+- Open Settings to find **Platforms**, **Playback**, **Ad skipper** and **Statistics**. The Auto-scroll switch above the categories pauses all feeds while remembering your preferences.
+- Statistics now has its own page with a breakdown by platform, estimates for time saved and separate controls to pause counting or erase totals.
+
+### Per-platform controls
+
+- Leave Ad skipper on globally and opt out on individual platforms without disrupting normal scrolling. Turning a platform off pauses its ad skipping too. Switching it back on restores its prior choice.
+- Override the default play count on any feed. For example, play Shorts once and TikTok twice. Choose **Use default** to follow the popup again.
+- Ad skipper still scrolls past detected ads after they load. It has no effect on regular YouTube or other websites.
+
+### Upgrading and verification
+
+- Update in place to preserve existing switches, play count and local totals. Each platform starts with ad skipping allowed under the existing master switch and inherits the default play count. No new Chrome permissions.
+- Passed 273 feed simulations and 46 TikTok simulations plus popup, category navigation, settings and storage tests. These checks do not verify live platform layouts.
+
+[Compare v1.3.1 with v1.4.0](https://github.com/GDDuong/Doomscrollinator/compare/v1.3.1...v1.4.0)
+
 ## [v1.3.1](https://github.com/GDDuong/Doomscrollinator/releases/tag/v1.3.1) · I have already seen this TikTok
 
 You can finally fast-forward to the last second to check if this thing works. 💀
